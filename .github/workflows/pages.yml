@@ -31,6 +31,8 @@ jobs:
         run: |
           mkdir -p _site
 
+          echo '<script src="script.js" defer></script>' > scripts.html
+
           pandoc main.tex \
             --from=latex \
             --to=html5 \
@@ -40,6 +42,7 @@ jobs:
             --toc-depth=2 \
             --number-sections \
             --css=style.css \
+            --include-in-header=scripts.html \
             --metadata lang=hr \
             --metadata toc-title="Sadržaj" \
             --metadata title="Elektronički izbori – tehnički ili socijalni problem?" \
@@ -47,6 +50,7 @@ jobs:
             -o _site/index.html
 
           cp style.css _site/
+          cp script.js _site/
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
