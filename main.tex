@@ -1,0 +1,468 @@
+\documentclass[a4paper,12pt]{report}
+
+% Jezik i font
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[croatian]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% Izgled dokumenta
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+
+% Matematički paketi
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+
+% Slike i skice
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[font=small]{caption}
+\usepackage{float}
+
+% Programski kod
+\usepackage{xcolor}
+\usepackage{listings}
+
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue!70!black},
+    commentstyle=\color{gray},
+    stringstyle=\color{green!40!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    breaklines=true,
+    frame=single,
+    showstringspaces=false,
+    tabsize=4
+}
+
+% Poveznice
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% Matematička okruženja
+\theoremstyle{plain}
+\newtheorem{tvrdnja}{Tvrdnja}[chapter]
+\newtheorem{teorem}[tvrdnja]{Teorem}
+
+\theoremstyle{definition}
+\newtheorem{definicija}{Definicija}[chapter]
+\newtheorem{primjer}{Primjer}[chapter]
+
+\theoremstyle{remark}
+\newtheorem*{napomena}{Napomena}
+
+\renewcommand{\proofname}{Dokaz}
+\renewcommand{\bibname}{Literatura}
+
+% Naslovi poglavlja
+\titleformat{\chapter}[hang]
+  {\normalfont\Large\bfseries}
+  {\thechapter.}
+  {1em}
+  {}
+
+\titlespacing*{\chapter}{0pt}{-35pt}{15pt}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries}
+  {\thesection.}
+  {0.7em}
+  {}
+
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+% Odlomci
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\setlist{nosep}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+
+% Matematičke oznake
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Enc}{\operatorname{Enc}}
+\newcommand{\Dec}{\operatorname{Dec}}
+
+\begin{document}
+
+% ========================================
+% NASLOVNICA
+% ========================================
+
+\begin{titlepage}
+\begin{center}
+
+{\large SVEUČILIŠTE U ZAGREBU\par}
+
+\vspace{0.3cm}
+
+{\large PRIRODOSLOVNO--MATEMATIČKI FAKULTET\par}
+
+\vspace{0.3cm}
+
+{\large MATEMATIČKI ODSJEK\par}
+
+\vspace{4cm}
+
+{\Large Tea Kranjec\par}
+
+\vspace{2cm}
+
+{\Huge ELEKTRONIČKI IZBORI -- tehnički ili socijalni problem?\par}
+
+\vspace{1cm}
+
+{\Large Seminar\par}
+
+\vfill
+
+\begin{flushright}
+Voditelj rada:
+
+\vspace{0.3cm}
+
+doc. dr. sc. Vedran Čačić
+\end{flushright}
+
+\vfill
+
+Zagreb, 2026.
+
+\end{center}
+\end{titlepage}
+
+% ========================================
+% SADRŽAJ
+% ========================================
+
+\tableofcontents
+
+% ========================================
+% 1. UVOD
+% ========================================
+
+\chapter{Uvod}
+
+Razvoj informacijskih i komunikacijskih tehnologija omogućio 
+je digitalizaciju brojnih društvenih procesa, među kojima se 
+nalazi i glasanje. Elektroničko glasanje predstavlja 
+alternativu tradicionalnom glasanju na papirnatim glasačkim 
+listićima, a njegove potencijalne prednosti uključuju veću 
+dostupnost, jednostavnije prebrojavanje glasova i 
+bržu objavu izbornih rezultata. Međutim, njegova primjena 
+otvara niz pitanja vezanih uz sigurnost, privatnost, 
+transparentnost i povjerenje građana.
+
+Jedan od temeljnih izazova elektroničkih izbora jest istodobno 
+osiguravanje tajnosti glasa i provjerljivosti izbornih 
+rezultata. Iako na prvi pogled ti zahtjevi mogu djelovati 
+međusobno kontradiktorno, suvremene kriptografske metode 
+omogućuju provođenje određenih operacija nad šifriranim 
+podacima bez otkrivanja njihova sadržaja. 
+
+U ovom radu razmatraju se matematičke, računalne i socijalne 
+aspekte elektroničkih izbora. Posebna pozornost posvećuje se
+ElGamalovu kriptosustavu i njegovu homomorfnom svojstvu, čija 
+primjena je i ilustrirana vlastitom programskom implementacijom 
+pojednostavljenog izbornog sustava. Razmatraju se i primjeri 
+stvarnih sustava elektroničkog glasovanja te ograničenja 
+postojećih tehničkih rješenja.
+
+Cilj je rada istražiti u kojoj mjeri matematika i računarstvo 
+mogu odgovoriti na izazove elektroničkih izbora te kakvu ulogu 
+u njihovoj primjeni i prihvaćanju imaju društveni čimbenici.
+
+% ========================================
+% 2. ELEKTRONIČKI IZBORI
+% ========================================
+
+\chapter{Elektronički izbori i njihovi zahtjevi}
+
+\section{Oblici elektroničkog glasovanja}
+
+Elektroničko glasanje (engl. \textit{electronic voting} 
+ili \textit{e-voting}) obuhvaća različite oblike primjene 
+elektroničkih sustava za predaju, pohranu i prebrojavanje 
+glasova te utvrđivanje izbornih rezultata. Pritom 
+razlikujemo dva osnovna oblika:
+
+\begin{itemize}
+    \item elektroničko glasovanje na biračkom mjestu, pri 
+    kojem birači glasuju pomoću elektroničkih uređaja u 
+    kontroliranom okruženju;
+
+    \item internetsko glasanje (engl. \textit{internet 
+    voting} ili \textit{i-voting}), pri kojem birači mogu 
+    glasovati na daljinu putem interneta.
+\end{itemize}
+
+Internetsko glasanje posebno je zahtjevan oblik 
+elektroničkog glasanje jer se odvija izvan kontroliranog 
+okruženja biračkog mjesta. Osim sigurnosti samog izbornog 
+sustava, potrebno je razmotriti sigurnost uređaja birača, 
+komunikacijskih kanala i okolnosti u kojima birač glasuje.
+
+\section{Temeljni zahtjevi elektroničkih izbora}
+
+Neovisno o načinu provedbe izbora, izborni sustav mora 
+zadovoljavati temeljna demokratska načela i odgovarajuće 
+sigurnosne zahtjeve. Vijeće Europe u preporuci 
+CM/Rec(2017)5 definira standarde elektroničkog glasanja 
+koji obuhvaćaju pravne, organizacijske i tehničke aspekte 
+izbornog procesa \cite{coe2017}. Na temelju navedenih 
+standarda i sigurnosnih zahtjeva kriptografskih izbornih 
+sustava \cite{review2022} izdvajaju se sljedeći zahtjevi:
+
+\begin{itemize}
+    \item \textbf{tajnost glasa} (sadržaj pojedinačnog 
+    glasa ne smije biti dostupan neovlaštenim osobama 
+    niti se smije moći povezati s identitetom birača)
+
+    \item \textbf{ispravnost} (objavljeni izborni rezultat 
+    mora odgovarati stvarno predanim valjanim glasovima)
+
+    \item \textbf{autentifikacija i provjera biračkog prava} 
+    (potrebno je utvrditi identitet birača i osigurati da 
+    u izborima sudjeluju samo osobe s pravom glasa)
+
+    \item \textbf{jedinstvenost glasa} (u konačnom izbornom 
+    rezultatu svakom se biraču smije uračunati najviše 
+    jedan glas)
+
+    \item \textbf{provjerljivost} (mora biti omogućena 
+    provjera ispravnosti izbornog postupka i objavljenih 
+    rezultata)
+
+    \item \textbf{otpornost na prisilu} (potrebno je 
+    spriječiti ili otežati prisiljavanje birača na 
+    glasanje za određenu opciju, kao i kupovanje glasova)
+
+    \item \textbf{dostupnost} (svim ovlaštenim biračima 
+    mora biti omogućeno ostvarivanje biračkog prava)
+\end{itemize}
+
+Poseban izazov pri oblikovanju elektroničkih izbornih 
+sustava predstavlja istodobno zadovoljavanje navedenih 
+zahtjeva. Primjerice, autentifikacijom se utvrđuje 
+identitet birača, dok se zahtjevom za tajnošću glasa 
+onemogućuje povezivanje njegova identiteta sa sadržajem 
+predanog glasa. Istodobno je potrebno omogućiti provjeru 
+ispravnosti izbornog rezultata bez narušavanja tajnosti 
+pojedinačnih glasova.
+
+Za zadovoljavanje pojedinih zahtjeva primjenjuju se 
+različite kriptografske metode. Međutim, ispunjavanje 
+svih zahtjeva ne može se osigurati isključivo primjenom 
+kriptografskih algoritama, već ovisi i o organizaciji 
+izbornog procesa, zakonodavnom okviru te društvenim 
+okolnostima u kojima se izbori provode.
+\section{Tajnost i provjerljivost glasova}
+
+Jedan od središnjih problema elektroničkog glasanja jest 
+istodobno ostvarivanje tajnosti i provjerljivosti glasova. 
+S jedne strane, potrebno je zaštititi sadržaj pojedinačnog 
+glasa, dok je s druge strane potrebno omogućiti provjeru 
+ispravnosti njegova uključivanja u konačan izborni rezultat.
+
+U tu se svrhu koriste različite kriptografske metode, među 
+kojima su homomorfno šifriranje, mreže za miješanje 
+(engl. \textit{mixnets}) i dokazi nultog znanja 
+(engl. \textit{zero-knowledge proofs}).
+
+U nastavku rada usredotočit ćemo se na homomorfno šifriranje 
+i njegovu primjenu pri prebrojavanju glasova.
+
+% ========================================
+% 3. MATEMATIČKA PODLOGA
+% ========================================
+
+\chapter{Matematička podloga}
+
+\section{Cikličke grupe i problem diskretnog logaritma}
+
+% Definicija cikličke grupe.
+% Modularna aritmetika i red grupe.
+% Problem diskretnog logaritma.
+
+\section{ElGamalov kriptosustav}
+
+% Generiranje ključeva.
+% Šifriranje.
+% Dešifriranje i njegova ispravnost.
+
+\section{Eksponencijalni ElGamal i homomorfno svojstvo}
+
+% Multiplikativno homomorfno svojstvo običnog ElGamala.
+% Motivacija za uvođenje eksponencijalnog ElGamala.
+% Glavni teorem i dokaz.
+
+\section{Homomorfno prebrojavanje glasova}
+
+% Primjena teorema na izbore s više birača i kandidata.
+% Rekonstrukcija rezultata iz ograničenog diskretnog logaritma.
+% Jednostavan numerički primjer.
+
+% ========================================
+% 4. STVARNI IZBORNI SUSTAVI
+% ========================================
+
+\chapter{Primjena u stvarnim izbornim sustavima}
+
+\section{Helios}
+
+% Opis sustava Helios.
+% Homomorfno prebrojavanje glasova.
+% Primjer sveučilišnih izbora 2009. godine.
+
+\section{Estonski sustav IVXV}
+
+% Internetsko glasovanje u Estoniji.
+% Osnovna ideja mreža za miješanje.
+% Razlika u odnosu na Helios.
+
+\section{Dokazi nultog znanja}
+
+% Problem nevaljanog glasačkog listića.
+% Osnovna svojstva dokaza bez otkrivanja znanja.
+% Članak o Bulletproofsu kao primjer suvremenog istraživanja.
+
+% ========================================
+% 5. PROGRAMSKA IMPLEMENTACIJA
+% ========================================
+
+\chapter{Programska implementacija}
+
+\section{Model elektroničkih izbora}
+
+% Pretpostavke i ograničenja modela.
+% Prikaz glasa vektorom nula i jedinica.
+
+\section{Implementacija algoritma}
+
+% Generiranje ključeva.
+% Šifriranje glasačkih listića.
+% Homomorfno prebrojavanje.
+% Dešifriranje ukupnog rezultata.
+
+\section{Numerički eksperimenti}
+
+% Eksperiment 1: ispravnost prebrojavanja.
+% Eksperiment 2: vrijeme izvršavanja.
+% Eksperiment 3: nevaljani glasački listić.
+
+% ========================================
+% 6. SOCIJALNI ASPEKTI
+% ========================================
+
+\chapter{Socijalni aspekti elektroničkih izbora}
+
+\section{Povjerenje i transparentnost}
+
+% Povjerenje u tehnologiju i institucije.
+% Razumljivost postupka običnim građanima.
+% Javna provjerljivost izbora.
+
+\section{Prisila birača i kupovanje glasova}
+
+% Problem nekontroliranog okruženja.
+% Ograničenja kriptografskih rješenja.
+
+\section{Digitalna nejednakost i dostupnost}
+
+% Pristup internetu i tehnologiji.
+% Digitalna pismenost.
+% Dostupnost alternativnih načina glasovanja.
+
+% ========================================
+% 7. ZAKLJUČAK
+% ========================================
+
+\chapter{Zaključak}
+
+% Odgovor na istraživačko pitanje.
+% Mogućnosti i ograničenja tehničkih rješenja.
+% Međuovisnost tehničkih i socijalnih aspekata.
+
+% ========================================
+% LITERATURA
+% ========================================
+
+\begin{thebibliography}{99}
+
+\bibitem{elgamal1985}
+T. ElGamal,
+\textit{A Public Key Cryptosystem and a Signature Scheme 
+Based on Discrete Logarithms},
+IEEE Transactions on Information Theory, 31(4),
+469--472, 1985.
+\url{https://doi.org/10.1109/TIT.1985.1057074}
+
+\bibitem{helios2009}
+B. Adida, O. de Marneffe, O. Pereira i J.-J. Quisquater,
+\textit{Electing a University President Using Open-Audit 
+Voting: Analysis of Real-World Use of Helios},
+Electronic Voting Technology Workshop / Workshop on 
+Trustworthy Elections, 2009.
+
+\bibitem{electionguard2024}
+J. Benaloh, M. Naehrig, O. Pereira i D. S. Wallach,
+\textit{ElectionGuard: a Cryptographic Toolkit to Enable 
+Verifiable Elections},
+33rd USENIX Security Symposium, 2024.
+
+\bibitem{bulletproofs2025}
+Scientific Reports, 15, 31793, 2025.
+\url{https://doi.org/10.1038/s41598-025-16764-1}
+% Naknadno dopuniti autore i puni naslov članka.
+
+\bibitem{ivxv}
+Estonian State Electoral Office,
+\textit{Internet Voting}.
+\url{https://www.valimised.ee/en/internet-voting}
+
+\bibitem{securingvote2018}
+National Academies of Sciences, Engineering, and Medicine,
+\textit{Securing the Vote: Protecting American Democracy},
+The National Academies Press, Washington, DC, 2018.
+\url{https://doi.org/10.17226/25120}
+
+\bibitem{germany2009}
+Federal Constitutional Court of Germany,
+Judgment of 3 March 2009,
+2 BvC 3/07, 2 BvC 4/07.
+
+\bibitem{coe2017}
+Council of Europe,
+\textit{Recommendation CM/Rec(2017)5 of the Committee 
+of Ministers to member States on standards for e-voting},
+2017.
+\url{https://search.coe.int/cm?i=0900001680726f6f}
+
+\bibitem{review2022}
+\textit{A Review of Cryptographic Electronic Voting},
+Symmetry, 14(5), 858, 2022.
+\url{https://doi.org/10.3390/sym14050858}
+
+
+\end{thebibliography}
+
+% ========================================
+% KORIŠTENJE UMJETNE INTELIGENCIJE
+% ========================================
+
+\chapter*{Korištenje umjetne inteligencije}
+\addcontentsline{toc}{chapter}{Korištenje umjetne inteligencije}
+
+% Na kraju rada navesti stvarne načine korištenja
+% umjetne inteligencije tijekom izrade seminara.
+
+\end{document}
