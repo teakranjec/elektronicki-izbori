@@ -1,0 +1,214 @@
+
+:root {
+    --primary: #233d56;
+    --accent: #356a91;
+    --background: #f0f2f5;
+    --text: #263238;
+}
+
+/* Osnovni izgled stranice */
+
+html {
+    background: var(--background);
+    scroll-behavior: smooth;
+}
+
+body {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 45px 60px;
+    font-family: Georgia, serif;
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--text);
+    background: white;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.06);
+}
+
+/* Naslov rada */
+
+header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding-bottom: 25px;
+    border-bottom: 2px solid var(--primary);
+}
+
+header h1 {
+    font-size: 34px;
+    margin-bottom: 15px;
+}
+
+.author {
+    font-size: 18px;
+    color: #64748b;
+}
+
+/* Naslovi poglavlja */
+
+h1, h2, h3, h4 {
+    font-family: Arial, sans-serif;
+    color: var(--primary);
+    line-height: 1.4;
+}
+
+h1 {
+    font-size: 28px;
+    margin-top: 45px;
+}
+
+h2 {
+    font-size: 23px;
+    margin-top: 30px;
+}
+
+h3 {
+    font-size: 19px;
+    margin-top: 25px;
+}
+
+/* Odlomci */
+
+p {
+    margin: 12px 0;
+}
+
+/* Poveznice */
+
+a {
+    color: var(--accent);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* Sadrzaj */
+
+#TOC {
+    background: #f1f4f7;
+    padding: 20px 30px;
+    border-left: 4px solid var(--primary);
+    border-radius: 4px;
+    margin: 30px 0;
+}
+
+#TOC ul {
+    list-style-type: none;
+    padding-left: 20px;
+}
+
+#TOC li {
+    margin: 5px 0;
+}
+
+/* Natuknice */
+
+li {
+    margin-bottom: 6px;
+}
+
+/* Matematicke formule */
+
+.math.display {
+    display: block;
+    overflow-x: auto;
+    padding: 10px 0;
+}
+
+/* Definicije, teoremi i tvrdnje */
+
+.definition, .definicija,
+.theorem, .teorem, .tvrdnja {
+    background: #f3f6f9;
+    border-left: 3px solid var(--accent);
+    padding: 15px 20px;
+    margin: 20px 0;
+}
+
+/* Programski kod */
+
+pre {
+    background: #f1f4f7;
+    padding: 18px;
+    overflow-x: auto;
+    border-radius: 5px;
+    border: 1px solid #dce2e8;
+    line-height: 1.5;
+}
+
+code {
+    font-family: monospace;
+    font-size: 14px;
+}
+
+/* Slike i grafikoni */
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+figure {
+    text-align: center;
+    margin: 25px 0;
+}
+
+figcaption {
+    font-size: 14px;
+    color: #64748b;
+}
+
+/* Tablice */
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 25px 0;
+}
+
+td, th {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+th {
+    background: #f1f4f7;
+    color: var(--primary);
+}
+
+/* Literatura */
+
+.references {
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* Prikaz na mobitelu */
+
+@media (max-width: 600px) {
+    body {
+        margin: 0;
+        padding: 20px;
+        font-size: 16px;
+    }
+
+    header h1 {
+        font-size: 26px;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    h2 {
+        font-size: 20px;
+    }
+
+    #TOC {
+        padding: 15px;
+    }
+}
