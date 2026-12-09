@@ -206,3 +206,12 @@ figcaption {
     margin: 12px 0;
 }
 }
+
+.chapter-panel {
+    text-align: left;
+}
+
+mjx-container[display="true"] {
+    text-align: center !important;
+    margin: 1em 0 !important;
+}
