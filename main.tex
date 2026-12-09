@@ -6,6 +6,7 @@
 \usepackage[croatian]{babel}
 \usepackage{lmodern}
 \usepackage{microtype}
+\usepackage{xurl}
 
 % Izgled dokumenta
 \usepackage[a4paper,margin=2.5cm]{geometry}
@@ -287,85 +288,1278 @@ i njegovu primjenu pri prebrojavanju glasova.
 
 \chapter{Matematička podloga}
 
+Jedan od temeljnih problema pri oblikovanju sustava za elektroničko
+glasanje jest osiguravanje tajnosti pojedinačnih glasova uz istodobnu
+mogućnost ispravnog i provjerljivog prebrojavanja glasova. U tu se
+svrhu mogu primijeniti kriptosustavi koji omogućuju izvođenje određenih
+operacija nad šifriranim podacima bez njihova prethodnog dešifriranja.
+
+U ovom se poglavlju uvode osnovni pojmovi iz teorije grupa i
+kriptografije potrebni za razumijevanje ElGamalova kriptosustava.
+Posebno se razmatra njegova eksponencijalna varijanta, čije
+homomorfno svojstvo omogućuje prebrojavanje glasova bez
+dešifriranja pojedinačnih glasačkih listića.
+\section{Osnovni pojmovi kriptografije}
+
+Kriptografija je znanstvena disciplina koja proučava metode zaštite
+podataka od neovlaštenog pristupa. Osim očuvanja povjerljivosti
+podataka, suvremena kriptografija obuhvaća i postupke kojima se
+osiguravaju njihova autentičnost i integritet \cite{dujella}.
+
+Poruka koju je potrebno zaštititi naziva se \textit{otvoreni tekst}
+(engl. \textit{plaintext}). Postupak pretvorbe otvorenog teksta
+u zaštićeni oblik naziva se \textit{šifriranje}, a njegov rezultat
+\textit{šifrat} (engl. \textit{ciphertext}). Obrnuti postupak,
+kojim se iz šifrata uz poznavanje odgovarajućeg ključa dobiva
+otvoreni tekst, naziva se \textit{dešifriranje}.
+
+\begin{definicija}
+Kriptosustav je uređena petorka
+$(\mathcal{P},\mathcal{C},\mathcal{K},\mathcal{E},\mathcal{D})$,
+pri čemu je:
+\begin{itemize}
+    \item $\mathcal{P}$ prostor otvorenih tekstova
+    \item $\mathcal{C}$ prostor šifrata
+    \item $\mathcal{K}$ prostor ključeva
+    \item $\mathcal{E}$ familija funkcija šifriranja
+    \item $\mathcal{D}$ familija funkcija dešifriranja
+\end{itemize}
+Skupovi $\mathcal{P}$, $\mathcal{C}$ i $\mathcal{K}$ su konačni.
+Za svaki ključ $K\in\mathcal{K}$ postoji funkcija šifriranja
+\[
+    e_K\colon\mathcal{P}\to\mathcal{C}
+\]
+i pripadna funkcija dešifriranja
+\[
+    d_K\colon\mathcal{C}\to\mathcal{P}
+\]
+takve da za svaki $m\in\mathcal{P}$ vrijedi
+\[
+    d_K(e_K(m))=m.
+\]
+\end{definicija}
+
+Navedena definicija \cite{dujella} opisuje determinističko
+šifriranje, kod kojeg se za zadani ključ i otvoreni tekst
+uvijek dobiva isti šifrat. Kod probabilističkog šifriranja
+uvodi se dodatni slučajni parametar $r$, pa se uvjet
+ispravnosti zapisuje u obliku
+\[
+    d_K(e_K(m;r))=m
+\]
+za svaki otvoreni tekst $m$ i svaki dopušteni slučajni
+parametar $r$. Time je omogućeno da se šifriranjem iste
+poruke istim ključem dobiju različiti šifrati.
+
+S obzirom na način uporabe ključeva razlikuju se dvije
+osnovne vrste kriptosustava \cite{dujella}:
+\begin{itemize}
+    \item \textbf{simetrični kriptosustavi} (za šifriranje
+    i dešifriranje najčešće se koristi isti tajni ključ)
+    \item \textbf{asimetrični kriptosustavi} ili
+    kriptosustavi s javnim ključem (za šifriranje i
+    dešifriranje koriste se dva međusobno povezana ključa)
+\end{itemize}
+
+Kod asimetričnih kriptosustava razlikuju se javni ključ
+$pk$ (engl. \textit{public key}) i privatni ključ $sk$
+(engl. \textit{secret key}). Javni ključ može biti dostupan
+svim sudionicima komunikacije, dok se privatni ključ
+čuva u tajnosti. Uvjet ispravnosti probabilističkog
+kriptosustava s javnim ključem glasi
+\[
+    d_{sk}(e_{pk}(m;r))=m.
+\]
+
+Sigurnost takvih kriptosustava zasniva se na odgovarajućim
+pretpostavkama o računskoj težini određenih matematičkih
+problema. Jedan od njih jest problem diskretnog logaritma,
+koji se razmatra u sljedećem potpoglavlju.
+
+Primjena asimetričnih kriptosustava u elektroničkim izborima
+omogućuje da se svim biračima učini dostupnim isti javni
+ključ kojim se šifriraju njihovi glasovi, bez potrebe
+da im se omogući pristup privatnom ključu. Posebno su
+zanimljivi kriptosustavi koji omogućuju izvođenje operacija
+nad šifriranim glasovima bez njihova prethodnog dešifriranja.
+Jedan od takvih kriptosustava jest ElGamalov kriptosustav.
 \section{Cikličke grupe i problem diskretnog logaritma}
 
-% Definicija cikličke grupe.
-% Modularna aritmetika i red grupe.
-% Problem diskretnog logaritma.
+Za konstrukciju ElGamalova kriptosustava potrebni su određeni
+pojmovi i rezultati iz teorije grupa. Definicije koje slijede
+navode se prema \cite{sirola}.
+
+\begin{definicija}
+Neka je $G$ neki neprazan skup takav da je na njemu definirana binarna
+operacija $\cdot \colon G \times G \to G$.
+Uređeni par $(G,\cdot)$ naziva se grupom ako vrijede
+sljedeća svojstva:
+\begin{itemize}
+    \item asocijativnost:
+    \[
+        (a\cdot b)\cdot c=a\cdot(b\cdot c),
+        \qquad a,b,c\in G
+    \]
+    \item postojanje neutralnog elementa $e\in G$:
+    \[
+        e\cdot a=a\cdot e=a,
+        \qquad a\in G
+    \]
+    \item postojanje inverznog elementa $a^{-1}\in G$
+    za svaki $a\in G$:
+    \[
+        a\cdot a^{-1}=a^{-1}\cdot a=e
+    \]
+\end{itemize}
+\end{definicija}
+
+Ako za sve $a,b\in G$ dodatno vrijedi $a\cdot b=b\cdot a$,
+grupa se naziva komutativnom (Abelovom) grupom.
+Broj elemenata konačne grupe $G$ naziva se redom grupe
+i označava se s $|G|$.
+
+\begin{definicija}
+Grupa $G$ naziva se cikličkom ako postoji element $g\in G$
+takav da vrijedi
+\[
+    G=\langle g\rangle=\{g^k:k\in\mathbb{Z}\}.
+\]
+Element $g$ naziva se generatorom grupe $G$.
+\end{definicija}
+
+Ako je $G$ konačna ciklička grupa reda $q$ s generatorom $g$,
+tada se svaki element grupe može na jedinstven način zapisati
+u obliku $g^k$, gdje je $k\in\{0,1,\ldots,q-1\}$. Stoga vrijedi
+\[
+    G=\{e,g,g^2,\ldots,g^{q-1}\},
+    \qquad g^q=e.
+\]
+
+Budući da za potencije generatora vrijedi
+\[
+    g^a\cdot g^b=g^{a+b}=g^{b+a}=g^b\cdot g^a,
+\]
+svaka je ciklička grupa komutativna.
+
+
+Neka je $p$ prost broj. Skup
+\[
+    \mathbb{Z}_p^*=\{1,2,\ldots,p-1\}
+\]
+uz operaciju množenja modulo $p$ čini cikličku grupu
+reda $p-1$.
+
+U nastavku se promatra ciklička podgrupa
+$G\leq\mathbb{Z}_p^*$ prostog reda $q$, gdje $q\mid(p-1)$,
+s generatorom $g$. Operacije nad elementima grupe izvode
+se modulo $p$, dok se eksponenti promatraju modulo $q$.
+
+Primjerice, za $p=23$ i $g=2$ dobiva se ciklička podgrupa
+\[
+    G=\langle 2\rangle
+    =\{1,2,4,8,16,9,18,13,3,6,12\}
+    \subseteq\mathbb{Z}_{23}^*.
+\]
+Red te podgrupe iznosi $q=11$, a vrijedi
+\[
+    2^{11}\equiv 1\pmod{23}.
+\]
+
+Jedan od temeljnih problema na kojima se zasnivaju
+kriptosustavi s javnim ključem jest problem diskretnog
+logaritma \cite{dujella,hoffstein}.
+
+\begin{definicija}
+Neka je $G$ konačna ciklička grupa reda $q$ s generatorom
+$g$ te neka je $h\in G$. Problem diskretnog logaritma
+sastoji se u određivanju jedinstvenog cijelog broja
+$x\in\{0,1,\ldots,q-1\}$ takvog da vrijedi
+\[
+    g^x=h.
+\]
+Broj $x$ naziva se diskretnim logaritmom elementa $h$
+pri bazi $g$ i označava se s
+\[
+    x=\log_g h.
+\]
+\end{definicija}
+
+U prethodno navedenoj podgrupi za $h=9$ vrijedi
+\[
+    2^5\equiv 9\pmod{23},
+\]
+pa je diskretni logaritam elementa $9$ pri bazi $2$
+jednak $5$.
+
+Dok se potenciranje modulo $p$ može učinkovito provesti
+primjenom algoritma brzog potenciranja, određivanje
+diskretnog logaritma za prikladno odabrane grupe i
+dovoljno velike parametre smatra se računski zahtjevnim
+problemom.
 
 \section{ElGamalov kriptosustav}
 
-% Generiranje ključeva.
-% Šifriranje.
-% Dešifriranje i njegova ispravnost.
+ElGamalov kriptosustav asimetrični je kriptosustav koji je
+1985. godine predstavio Taher ElGamal \cite{elgamal}.
+Njegova se konstrukcija temelji na potenciranju u konačnim
+cikličkim grupama i povezana je s problemom diskretnog
+logaritma. Riječ je o probabilističkom kriptosustavu, što
+znači da se šifriranjem istog otvorenog teksta istim javnim
+ključem mogu dobiti različiti šifrati.
+
+U nastavku se opisuje ElGamalov kriptosustav prema
+\cite{dujella}, pri čemu se umjesto cijele multiplikativne
+grupe $\mathbb{Z}_p^*$ promatra njezina ciklička podgrupa
+$G$ prostog reda $q$ s generatorom $g$.
+
+Prostor otvorenih tekstova i prostor šifrata redom su
+\[
+    \mathcal{P}=G,
+    \qquad
+    \mathcal{C}=G\times G.
+\]
+
+\subsection{Generiranje ključeva}
+
+Neka je $p$ prost broj, $q$ prost djelitelj broja $p-1$
+te $g$ generator cikličke podgrupe $G$ reda $q$.
+Slučajnim se odabirom određuje privatni ključ
+\[
+    x\in\{1,2,\ldots,q-1\},
+\]
+a zatim se računa
+\[
+    h=g^x\pmod{p}.
+\]
+
+Javni i privatni ključ redom su
+\[
+    pk=(p,q,g,h),
+    \qquad
+    sk=x.
+\]
+
+Parametri $p$, $q$, $g$ i $h$ javno su dostupni, dok se
+vrijednost $x$ čuva u tajnosti. Određivanje privatnog
+ključa $x$ iz poznatih vrijednosti $g$ i $h$ odgovara
+rješavanju problema diskretnog logaritma.
+
+\subsection{Šifriranje}
+
+Neka je $M\in G$ otvoreni tekst koji se želi šifrirati.
+Neovisno se i uniformno slučajno odabire eksponent
+\[
+    r\in\{1,2,\ldots,q-1\}.
+\]
+
+Funkcija šifriranja definirana je izrazom
+\[
+    e_{pk}(M;r)=(c_1,c_2),
+\]
+gdje je
+\[
+    c_1=g^r\pmod{p},
+    \qquad
+    c_2=Mh^r\pmod{p}.
+\]
+
+Dobiveni šifrat uređeni je par $(c_1,c_2)\in G\times G$.
+Otvoreni tekst $M$ prikriven je množenjem s elementom
+$h^r$, dok prva komponenta šifrata omogućuje izračunavanje
+tog elementa uz poznavanje privatnog ključa.
+
+Za svako se šifriranje odabire novi slučajni eksponent $r$.
+Time se omogućuje da isti otvoreni tekst bude predstavljen
+različitim šifratima.
+
+\subsection{Dešifriranje}
+
+Neka je $(c_1,c_2)\in G\times G$ šifrat dobiven prethodno
+opisanim postupkom. Uz poznavanje privatnog ključa $x$
+funkcija dešifriranja definirana je izrazom
+\[
+    d_{sk}(c_1,c_2)=c_2(c_1^x)^{-1}\pmod{p},
+\]
+gdje $(c_1^x)^{-1}$ označava multiplikativni inverz
+elementa $c_1^x$ u grupi $G$.
+
+\begin{tvrdnja}
+ElGamalov kriptosustav zadovoljava uvjet ispravnosti,
+odnosno za svaki otvoreni tekst $M\in G$ i svaki
+dopušteni slučajni eksponent $r$ vrijedi
+\[
+    d_{sk}(e_{pk}(M;r))=M.
+\]
+\end{tvrdnja}
+
+\begin{proof}
+Prema definiciji funkcije šifriranja vrijedi
+\[
+    c_1=g^r,\qquad c_2=Mh^r.
+\]
+Budući da je $h=g^x$, slijedi
+\[
+    c_1^x=(g^r)^x=g^{rx}=g^{xr}=(g^x)^r=h^r.
+\]
+Uvrštavanjem u izraz za dešifriranje dobiva se
+\begin{align*}
+    d_{sk}(e_{pk}(M;r))
+    &=c_2(c_1^x)^{-1}\\
+    &=Mh^r(h^r)^{-1}\\
+    &=M.
+\end{align*}
+Sve se operacije izvode u grupi $G$, čime je dokazana
+ispravnost postupka.
+\end{proof}
+
+\begin{primjer}
+Promatra se ElGamalov kriptosustav s parametrima
+$p=23$, $q=11$ i $g=2$. Neka je privatni ključ $x=5$.
+Tada se računa
+\[
+    h=2^5\equiv 9\pmod{23},
+\]
+pa je javni ključ $pk=(23,11,2,9)$.
+
+Neka je otvoreni tekst $M=4$ i slučajno odabrani
+eksponent $r=3$. Šifriranjem se dobiva
+\begin{align*}
+    c_1&=2^3\equiv 8\pmod{23},\\
+    c_2&=4\cdot 9^3\equiv 18\pmod{23}.
+\end{align*}
+Dobiveni je šifrat $(8,18)$.
+
+Za dešifriranje se najprije računa
+\[
+    c_1^x=8^5\equiv 16\pmod{23}.
+\]
+Budući da vrijedi
+\[
+    16\cdot 13\equiv 1\pmod{23},
+\]
+multiplikativni inverz broja $16$ modulo $23$ jednak je
+$13$. Konačno, dobiva se
+\[
+    d_{sk}(8,18)
+    =18\cdot 13\equiv 4\pmod{23},
+\]
+što odgovara početnom otvorenom tekstu.
+\end{primjer}
+
+\subsection{Sigurnost kriptosustava}
+
+Računska težina problema diskretnog logaritma važna je
+za zaštitu privatnog ključa. Međutim, sama težina tog
+problema nije dovoljna za zaključak o povjerljivosti
+šifriranih poruka. Semantička sigurnost ElGamalova
+kriptosustava u standardnom modelu napada s odabranim
+otvorenim tekstom zasniva se na pretpostavci računske
+težine problema odlučivanja Diffie--Hellman
+(engl. \textit{Decisional Diffie--Hellman}, DDH)
+\cite{hoffstein}.
+
+Parametri korišteni u prethodnom primjeru odabrani su
+isključivo radi jednostavnosti računanja i nisu prikladni
+za stvarnu kriptografsku primjenu.
+
+Za primjenu u elektroničkim izborima posebno je važno
+svojstvo ElGamalova kriptosustava koje omogućuje
+množenje šifrata tako da se nakon dešifriranja dobije
+umnožak pripadnih otvorenih tekstova. Budući da se
+prebrojavanje glasova temelji na zbrajanju, u sljedećem
+se potpoglavlju uvodi eksponencijalna varijanta
+ElGamalova kriptosustava.
 
 \section{Eksponencijalni ElGamal i homomorfno svojstvo}
 
-% Multiplikativno homomorfno svojstvo običnog ElGamala.
-% Motivacija za uvođenje eksponencijalnog ElGamala.
-% Glavni teorem i dokaz.
+Posebnu skupinu kriptosustava čine kriptosustavi koji omogućuju
+izvođenje određenih operacija nad šifratima tako da rezultat
+dešifriranja odgovara rezultatu primjene odgovarajućih operacija
+nad otvorenim tekstovima. Takvo se svojstvo naziva homomorfnim
+svojstvom šifriranja.
+
+\begin{definicija}
+Neka su $(\mathcal{P},\circ)$ i $(\mathcal{C},\star)$ grupe
+otvorenih tekstova i šifrata. Za kriptosustav se kaže da je
+homomorfan s obzirom na operacije $\circ$ i $\star$ ako za
+svaka dva otvorena teksta $m_1,m_2\in\mathcal{P}$ i njihove
+pripadne šifrate $c_1,c_2\in\mathcal{C}$ vrijedi
+\[
+    d_{sk}(c_1\star c_2)=m_1\circ m_2.
+\]
+\end{definicija}
+
+Ovisno o operaciji nad otvorenim tekstovima, razlikuju se
+aditivno i multiplikativno homomorfno šifriranje.
+
+Obični ElGamalov kriptosustav multiplikativno je homomorfan.
+Naime, za dva otvorena teksta $M_1,M_2\in G$ i pripadne
+slučajne eksponente $r_1$ i $r_2$ množenjem šifrata po
+komponentama dobiva se
+\begin{align*}
+    &e_{pk}(M_1;r_1)\cdot e_{pk}(M_2;r_2)\\
+    &=(g^{r_1},M_1h^{r_1})\cdot(g^{r_2},M_2h^{r_2})\\
+    &=(g^{r_1+r_2},M_1M_2h^{r_1+r_2}).
+\end{align*}
+Dešifriranjem dobivenog šifrata dobiva se umnožak
+$M_1M_2$.
+
+Budući da se prebrojavanje glasova temelji na zbrajanju,
+za primjenu u elektroničkim izborima prikladnija je
+eksponencijalna varijanta ElGamalova kriptosustava
+\cite{electionguard}.
+
+\subsection{Eksponencijalni ElGamal}
+
+Osnovna ideja eksponencijalnog ElGamala jest da se otvoreni
+tekst $m\in\mathbb{Z}_q$ prije šifriranja preslika u element
+grupe $G$ pomoću preslikavanja
+\[
+    \varphi\colon\mathbb{Z}_q\to G,
+    \qquad \varphi(m)=g^m.
+\]
+
+Budući da je $g$ generator cikličke grupe $G$ reda $q$,
+navedeno je preslikavanje bijektivno. Nadalje, vrijedi
+\[
+    \varphi(m_1+m_2)
+    =g^{m_1+m_2}
+    =g^{m_1}g^{m_2}
+    =\varphi(m_1)\varphi(m_2),
+\]
+pa je $\varphi$ izomorfizam aditivne grupe
+$(\mathbb{Z}_q,+)$ i multiplikativne grupe $(G,\cdot)$.
+
+Na taj se način zbrajanje cijelih brojeva modulo $q$
+može ostvariti množenjem odgovarajućih elemenata grupe $G$.
+
+Generiranje javnog i privatnog ključa provodi se jednako
+kao kod običnog ElGamalova kriptosustava:
+\[
+    pk=(p,q,g,h),\qquad sk=x,\qquad h=g^x.
+\]
+
+\begin{definicija}
+Funkcija šifriranja eksponencijalnog ElGamalova
+kriptosustava definirana je izrazom
+\[
+    E_{pk}(m;r)=(g^r,g^mh^r),
+\]
+gdje je $m\in\mathbb{Z}_q$ otvoreni tekst, a $r$ slučajno
+odabrani eksponent iz skupa $\{1,\ldots,q-1\}$.
+Sve se operacije nad elementima grupe izvode modulo $p$.
+\end{definicija}
+
+Za razliku od običnog ElGamalova kriptosustava, primjenom
+osnovnog postupka dešifriranja ne dobiva se izravno
+otvoreni tekst $m$, već element grupe $g^m$. Naime,
+\begin{align*}
+    d_{sk}(E_{pk}(m;r))
+    &=g^mh^r(g^{rx})^{-1}\\
+    &=g^mh^r(h^r)^{-1}\\
+    &=g^m.
+\end{align*}
+
+Za određivanje otvorenog teksta potrebno je dodatno
+izračunati diskretni logaritam
+\[
+    m=\log_g(g^m).
+\]
+
+\subsection{Aditivno homomorfno svojstvo}
+
+Na prostoru šifrata $\mathcal{C}=G\times G$ definira se
+operacija množenja po komponentama:
+\[
+    (a_1,a_2)\star(b_1,b_2)
+    =(a_1b_1,a_2b_2).
+\]
+
+Radi jednostavnijeg zapisa izraz $E_{pk}(m;r)$ promatra se
+za svaki $r\in\mathbb{Z}_q$, iako se pri šifriranju
+pojedinačnih poruka slučajni eksponent odabire iz skupa
+$\{1,\ldots,q-1\}$. Time se obuhvaća i slučaj u kojem je
+zbroj slučajnih eksponenata jednak nuli modulo $q$.
+
+\begin{teorem}[Aditivno homomorfno svojstvo]
+\label{thm:homomorfnost}
+Neka je $G$ ciklička grupa prostog reda $q$ s generatorom
+$g$ te neka je $h=g^x$ javna komponenta ključa
+eksponencijalnog ElGamalova kriptosustava.
+Za proizvoljne $m_1,m_2,r_1,r_2\in\mathbb{Z}_q$ vrijedi
+\[
+    E_{pk}(m_1;r_1)\star E_{pk}(m_2;r_2)
+    =E_{pk}(m_1+m_2;r_1+r_2),
+\]
+pri čemu se zbrajanje otvorenih tekstova i slučajnih
+eksponenata izvodi modulo $q$.
+\end{teorem}
+
+\begin{proof}
+Prema definiciji funkcije šifriranja i operacije
+$\star$ vrijedi
+\begin{align*}
+    &E_{pk}(m_1;r_1)\star E_{pk}(m_2;r_2)\\
+    &=(g^{r_1},g^{m_1}h^{r_1})
+    \star(g^{r_2},g^{m_2}h^{r_2})\\
+    &=(g^{r_1}g^{r_2},
+    g^{m_1}h^{r_1}g^{m_2}h^{r_2}).
+\end{align*}
+
+Budući da je $G$ ciklička, a time i komutativna grupa,
+primjenom svojstava potenciranja dobiva se
+\begin{align*}
+    &(g^{r_1}g^{r_2},
+    g^{m_1}h^{r_1}g^{m_2}h^{r_2})\\
+    &=(g^{r_1+r_2},g^{m_1+m_2}h^{r_1+r_2})\\
+    &=E_{pk}(m_1+m_2;r_1+r_2).
+\end{align*}
+
+Kako je red grupe $G$ jednak $q$, vrijedi $g^q=e$,
+a također i $h^q=e$. Stoga se svi eksponenti mogu
+reducirati modulo $q$, čime je tvrdnja dokazana.
+\end{proof}
+
+Ponavljanjem postupka iz Teorema \ref{thm:homomorfnost}
+dobiva se poopćenje na proizvoljan konačan broj šifrata.
+
+\begin{teorem}
+Za otvorene tekstove $m_1,\ldots,m_n\in\mathbb{Z}_q$
+i slučajne eksponente $r_1,\ldots,r_n\in\mathbb{Z}_q$
+vrijedi
+\[
+    \mathop{\bigstar}_{i=1}^{n}E_{pk}(m_i;r_i)
+    =
+    E_{pk}\left(
+        \sum_{i=1}^{n}m_i;
+        \sum_{i=1}^{n}r_i
+    \right).
+\]
+\end{teorem}
+
+\begin{proof}
+Tvrdnja neposredno slijedi matematičkom indukcijom
+iz Teorema \ref{thm:homomorfnost}.
+\end{proof}
+
+Primjenom osnovnog postupka dešifriranja na umnožak
+šifrata dobiva se element
+\[
+    g^{\sum_{i=1}^{n}m_i}.
+\]
+
+Ako otvoreni tekstovi predstavljaju glasove, odnosno
+ako je $m_i\in\{0,1\}$ za svaki $i\in\{1,\ldots,n\}$,
+tada za njihov zbroj $S$ vrijedi
+\[
+    S=\sum_{i=1}^{n}m_i,\qquad 0\leq S\leq n.
+\]
+
+Uz pretpostavku da je $n<q$, vrijednost $S$ jednoznačno
+je određena elementom $g^S$. Budući da je poznata gornja
+granica zbroja, diskretni se logaritam može odrediti
+pretraživanjem ograničenog skupa
+$\{0,1,\ldots,n\}$, umjesto pretraživanjem cijelog
+prostora $\mathbb{Z}_q$ \cite{electionguard}.
+
+Opisano svojstvo omogućuje izračunavanje ukupnog broja
+glasova bez dešifriranja pojedinačnih šifrata i predstavlja
+matematičku osnovu homomorfnog prebrojavanja glasova.
 
 \section{Homomorfno prebrojavanje glasova}
 
-% Primjena teorema na izbore s više birača i kandidata.
-% Rekonstrukcija rezultata iz ograničenog diskretnog logaritma.
-% Jednostavan numerički primjer.
+Prethodno dokazano aditivno homomorfno svojstvo eksponencijalnog
+ElGamalova kriptosustava omogućuje prebrojavanje glasova bez
+dešifriranja pojedinačnih glasačkih listića. Umjesto dešifriranja
+svakog glasa zasebno, najprije se provodi množenje pripadnih
+šifrata, a zatim se dešifrira samo dobiveni rezultat.
+Takav se postupak naziva \textit{homomorfno prebrojavanje
+glasova} (engl. \textit{homomorphic tallying})
+\cite{electionguard}.
 
-% ========================================
-% 4. STVARNI IZBORNI SUSTAVI
-% ========================================
+\subsection{Matematički model glasačkog listića}
+
+Promatraju se izbori na kojima sudjeluje $n$ birača, a svaki
+birač može glasati za točno jednog od $k$ kandidata.
+Pretpostavlja se da je $n<q$, gdje je $q$ red cikličke
+grupe $G$.
+
+Glasački listić $i$-tog birača prikazuje se vektorom
+\[
+    \mathbf{v}_i=(v_{i1},v_{i2},\ldots,v_{ik}),
+\]
+pri čemu je
+\[
+    v_{ij}=
+    \begin{cases}
+        1, & \text{ako je $i$-ti birač glasao za $j$-tog kandidata},\\
+        0, & \text{inače}.
+    \end{cases}
+\]
+
+Budući da svaki birač može glasati za točno jednog kandidata,
+za svaki valjani glasački listić vrijedi
+\[
+    v_{ij}\in\{0,1\},\qquad
+    \sum_{j=1}^{k}v_{ij}=1.
+\]
+
+Svi se glasački listići mogu prikazati matricom glasova
+\[
+    V=
+    \begin{pmatrix}
+        v_{11} & v_{12} & \cdots & v_{1k}\\
+        v_{21} & v_{22} & \cdots & v_{2k}\\
+        \vdots & \vdots & \ddots & \vdots\\
+        v_{n1} & v_{n2} & \cdots & v_{nk}
+    \end{pmatrix}.
+\]
+
+Redci matrice odgovaraju pojedinačnim biračima, a stupci
+kandidatima. Ukupan broj glasova za $j$-tog kandidata
+jednak je zbroju elemenata $j$-tog stupca, odnosno
+\[
+    S_j=\sum_{i=1}^{n}v_{ij}.
+\]
+
+Cilj homomorfnog prebrojavanja jest odrediti vektor
+izbornih rezultata
+\[
+    \mathbf{S}=(S_1,S_2,\ldots,S_k)
+\]
+bez otkrivanja pojedinačnih redaka matrice $V$.
+
+\subsection{Postupak prebrojavanja glasova}
+
+Svaka se komponenta glasačkog listića šifrira zasebno
+primjenom eksponencijalnog ElGamalova kriptosustava.
+Za svaki se par indeksa $(i,j)$ neovisno odabire novi
+slučajni eksponent $r_{ij}$ te se računa
+\[
+    c_{ij}=E_{pk}(v_{ij};r_{ij})
+    =(g^{r_{ij}},g^{v_{ij}}h^{r_{ij}}).
+\]
+
+Na taj se način umjesto matrice otvorenih tekstova $V$
+dobiva matrica šifrata
+\[
+    C=
+    \begin{pmatrix}
+        c_{11} & c_{12} & \cdots & c_{1k}\\
+        c_{21} & c_{22} & \cdots & c_{2k}\\
+        \vdots & \vdots & \ddots & \vdots\\
+        c_{n1} & c_{n2} & \cdots & c_{nk}
+    \end{pmatrix}.
+\]
+
+Za svakog se kandidata računa produkt šifrata u
+pripadnom stupcu matrice $C$. Prema Teoremu
+\ref{thm:homomorfnost} vrijedi
+\begin{align*}
+    C_j
+    &=\prod_{i=1}^{n}c_{ij}\\
+    &=\prod_{i=1}^{n}E_{pk}(v_{ij};r_{ij})\\
+    &=E_{pk}\left(
+        \sum_{i=1}^{n}v_{ij};
+        \sum_{i=1}^{n}r_{ij}
+    \right)\\
+    &=E_{pk}(S_j;R_j),
+\end{align*}
+gdje je
+\[
+    R_j=\sum_{i=1}^{n}r_{ij}\pmod q.
+\]
+
+Dobiveni šifrat $C_j$ predstavlja šifrirani ukupan
+broj glasova za $j$-tog kandidata. Primjenom osnovnog
+postupka dešifriranja dobiva se
+\[
+    d_{sk}(C_j)=g^{S_j}.
+\]
+
+Budući da vrijedi $0\leq S_j\leq n<q$, broj glasova
+$S_j$ jednoznačno se određuje izračunavanjem diskretnog
+logaritma na ograničenom skupu $\{0,1,\ldots,n\}$.
+
+Ponavljanjem postupka za svakog kandidata dobiva se
+konačan izborni rezultat $\mathbf{S}$. Ako su svi
+glasački listići valjani, dodatno vrijedi
+\[
+    \sum_{j=1}^{k}S_j=n.
+\]
+\subsection{Ograničenja homomorfnog prebrojavanja}
+
+Homomorfno prebrojavanje omogućuje izračunavanje ukupnog
+broja glasova bez dešifriranja pojedinačnih glasačkih
+listića. Međutim, samo homomorfno svojstvo nije dovoljno
+za osiguravanje ispravnosti cjelokupnog izbornog postupka.
+
+Primjerice, birač bi umjesto valjanog glasačkog listića
+$(1,0,0)$ mogao šifrirati vektor $(5,0,0)$ ili vektor
+$(1,1,0)$. Homomorfnim prebrojavanjem takvi bi se glasovi
+uključili u konačan izborni rezultat, iako ne zadovoljavaju
+uvjete valjanosti glasačkog listića.
+
+Stoga je potrebno osigurati provjeru sljedećih uvjeta:
+\begin{itemize}
+    \item svaka komponenta glasačkog listića pripada
+    skupu $\{0,1\}$
+    \item zbroj svih komponenata glasačkog listića
+    jednak je $1$
+\end{itemize}
+
+Pritom se navedeni uvjeti moraju moći provjeriti bez
+otkrivanja sadržaja pojedinačnog glasačkog listića.
+U tu se svrhu u stvarnim izbornim sustavima primjenjuju
+dokazi nultog znanja.
+
+Dodatno, osoba koja posjeduje privatni ključ može
+dešifrirati i pojedinačne glasove. Zbog toga se u
+naprednijim izbornim sustavima primjenjuju postupci
+distribuiranog dešifriranja, kojima se potreba za
+povjerenjem u jednog sudionika zamjenjuje suradnjom
+više neovisnih sudionika.
+
+Homomorfno šifriranje stoga predstavlja važan, ali ne
+i dovoljan element sigurnog elektroničkog izbornog
+sustava. U sljedećem se poglavlju razmatra njegova
+primjena u stvarnim izbornim sustavima, kao i dodatne
+kriptografske metode kojima se nastoje zadovoljiti
+ostali zahtjevi elektroničkih izbora.
 
 \chapter{Primjena u stvarnim izbornim sustavima}
 
+Matematički model predstavljen u prethodnom poglavlju
+opisuje jedan od mogućih načina prebrojavanja šifriranih
+glasova. Međutim, stvarni elektronički izborni sustavi
+obuhvaćaju znatno više od samog postupka šifriranja i
+dešifriranja. Potrebno je osigurati autentifikaciju birača,
+valjanost glasačkih listića, provjerljivost rezultata
+i zaštitu tajnosti glasa tijekom cjelokupnog izbornog
+postupka.
+
+U ovom se poglavlju razmatraju različiti pristupi
+rješavanju navedenih problema na primjerima stvarnih
+izbornih sustava.
+
 \section{Helios}
 
-% Opis sustava Helios.
-% Homomorfno prebrojavanje glasova.
-% Primjer sveučilišnih izbora 2009. godine.
+Helios je sustav za internetsko glasanje otvorenog
+koda koji omogućuje neovisnu provjeru izbornog postupka
+(engl. \textit{open-audit voting}). Posebno je zanimljiv
+u kontekstu ovog rada jer se u njemu primjenjuju
+eksponencijalni ElGamalov kriptosustav i homomorfno
+prebrojavanje glasova.
+
+Jedna od značajnih primjena sustava Helios ostvarena
+je 2009. godine na Katoličkom sveučilištu u Louvainu
+u Belgiji, prilikom izbora rektora. Od približno
+25\,000 potencijalnih birača registriralo se njih
+5000, a u svakom je krugu izbora sudjelovalo gotovo
+4000 birača. Važnost preciznog utvrđivanja rezultata
+posebno je došla do izražaja u prvom krugu, u kojem
+su vodećem kandidatu nedostajala samo dva glasa
+za pobjedu \cite{helios2009}.
+
+\subsection{Provjerljivost izbornog postupka}
+
+Osnovna ideja sustava Helios jest smanjiti potrebu
+za povjerenjem u središnje izborno tijelo omogućavanjem
+neovisne provjere pojedinih faza izbornog postupka.
+
+Pritom se razlikuju tri aspekta provjerljivosti:
+\begin{itemize}
+    \item \textit{cast as intended} (glas je šifriran
+    u skladu s namjerom birača)
+    \item \textit{recorded as cast} (predani glas
+    ispravno je evidentiran)
+    \item \textit{tallied as recorded} (evidentirani
+    glasovi ispravno su prebrojeni)
+\end{itemize}
+
+Biraču je omogućena provjera postupka šifriranja
+glasačkog listića. Listić odabran za takvu provjeru
+otvara se radi utvrđivanja ispravnosti šifriranja,
+ali se ne koristi kao konačan glas. Time se omogućuje
+otkrivanje nepravilnosti u postupku šifriranja.
+
+Nakon predaje glasa birač dobiva identifikator
+šifriranog glasačkog listića pomoću kojeg može
+provjeriti je li njegov glas evidentiran.
+Objavljivanjem šifriranih glasačkih listića i
+pripadnih kriptografskih dokaza omogućuje se
+neovisna provjera postupka prebrojavanja.
+
+\subsection{Ograničenja sustava}
+
+Unatoč mogućnosti neovisne provjere rezultata,
+Helios nije namijenjen izbornim okruženjima u
+kojima postoji izražena opasnost od prisile birača
+ili kupovanja glasova.
+
+Kriptografskim metodama može se zaštititi sadržaj
+šifriranog glasa, ali se njima ne može osigurati
+da je birač tijekom glasanja bio sam niti da je
+odluku donio bez vanjskog pritiska.
+
+Navedeno ograničenje pokazuje da matematička
+ispravnost i kriptografska sigurnost izbornog
+sustava nisu dovoljne za zadovoljavanje svih
+demokratskih zahtjeva.
 
 \section{Estonski sustav IVXV}
 
-% Internetsko glasovanje u Estoniji.
-% Osnovna ideja mreža za miješanje.
-% Razlika u odnosu na Helios.
+Estonija primjenjuje internetsko glasanje na pravno
+obvezujućim izborima od 2005. godine. Tijekom godina
+udio birača koji koriste taj oblik glasanja znatno
+se povećao. Na parlamentarnim izborima 2007. godine
+putem interneta glasalo je 5,5\% birača koji su
+sudjelovali na izborima, dok je na parlamentarnim
+izborima 2023. godine taj udio iznosio 51,1\%.
+
+Godine 2017. uveden je sustav IVXV s ciljem
+unapređenja provjerljivosti izbornog postupka.
+U okviru novog sustava dotadašnji kriptosustav
+RSA-OAEP zamijenjen je ElGamalovim kriptosustavom,
+čime je omogućena primjena dodatnih kriptografskih
+dokaza i postupaka anonimizacije glasova.
+
+\subsection{Elektronički glasački listić}
+
+Postupak internetskog glasanja u Estoniji može se
+usporediti s glasanjem pomoću dviju omotnica.
+Unutarnja omotnica sadrži glasački listić, dok
+vanjska omotnica sadrži podatke potrebne za
+utvrđivanje identiteta birača.
+
+U elektroničkom sustavu ulogu unutarnje omotnice
+ima šifrirani glasački listić, dok se digitalnim
+potpisom omogućuje utvrđivanje identiteta birača
+i provjera autentičnosti predanog glasa.
+
+Prije dešifriranja uklanjaju se digitalni potpisi,
+a šifrirani se glasački listići dodatno
+anonimiziraju kako bi se spriječilo njihovo
+povezivanje s identitetima birača.
+
+\subsection{Mreže za miješanje}
+
+Za razliku od sustava Helios, u sustavu IVXV
+ne primjenjuje se homomorfno prebrojavanje glasova.
+Umjesto toga koriste se mreže za miješanje
+(engl. \textit{mix-nets}).
+
+Osnovna je ideja mreže za miješanje promijeniti
+redoslijed šifriranih glasačkih listića i ponovno
+ih randomizirati bez promjene sadržaja pripadnih
+otvorenih tekstova.
+
+Takav je postupak moguć zahvaljujući svojstvima
+ElGamalova kriptosustava. Ako je
+\[
+    c=(g^r,Mh^r)
+\]
+šifrat otvorenog teksta $M$, tada se za dodatni
+slučajni eksponent $s$ računa
+\[
+    c'=c\cdot e_{pk}(1;s).
+\]
+
+Množenjem po komponentama dobiva se
+\begin{align*}
+    c'&=(g^r,Mh^r)\cdot(g^s,h^s)\\
+      &=(g^{r+s},Mh^{r+s})\\
+      &=e_{pk}(M;r+s).
+\end{align*}
+
+Dobiveni šifrat predstavlja isti otvoreni tekst
+uz promijenjeni slučajni eksponent. Taj se
+postupak naziva ponovnom randomizacijom šifrata
+(engl. \textit{re-randomization}).
+
+Kombinacijom ponovne randomizacije i permutacije
+šifrata nastoji se onemogućiti povezivanje
+ulaznih i izlaznih glasačkih listića. Pripadnim
+kriptografskim dokazima omogućuje se provjera
+ispravnosti postupka miješanja.
+
+Nakon anonimizacije pojedinačni se glasovi
+dešifriraju i prebrojavaju.
+
+\subsection{Mogućnost ponovnog glasanja}
+
+Jedna od posebnosti estonskog sustava jest
+mogućnost višestrukog glasanja. Birač tijekom
+razdoblja internetskog glasanja može više puta
+promijeniti svoj glas, pri čemu se u konačan
+izborni rezultat uračunava samo posljednji
+elektronički glas.
+
+Ako birač glasa i putem interneta i pomoću
+papirnatog glasačkog listića, prednost ima
+glas predan na biračkom mjestu.
+
+Takvim se pristupom nastoji ublažiti problem
+prisile birača. Primjerice, biraču koji je bio
+prisiljen glasati za određenu opciju omogućuje
+se naknadna promjena glasa.
+
+Međutim, mogućnost ponovnog glasanja ne
+predstavlja potpuno rješenje problema prisile,
+osobito ako je birač tijekom cijelog izbornog
+razdoblja izložen nadzoru druge osobe.
 
 \section{Dokazi nultog znanja}
 
-% Problem nevaljanog glasačkog listića.
-% Osnovna svojstva dokaza bez otkrivanja znanja.
-% Članak o Bulletproofsu kao primjer suvremenog istraživanja.
+Jedan od problema utvrđenih u prethodnom poglavlju
+jest provjera valjanosti šifriranog glasačkog
+listića bez otkrivanja njegova sadržaja. U tu se
+svrhu mogu primijeniti dokazi nultog znanja
+(engl. \textit{zero-knowledge proofs}).
 
-% ========================================
+Dokaz nultog znanja omogućuje dokazivanje
+istinitosti određene tvrdnje bez otkrivanja
+dodatnih informacija o tajnim podacima na
+kojima se tvrdnja temelji.
+
+U takvom postupku razlikuju se dva sudionika:
+\begin{itemize}
+    \item dokazivač (engl. \textit{prover}),
+    koji želi dokazati istinitost tvrdnje
+    \item provjeravatelj (engl. \textit{verifier}),
+    koji provjerava valjanost dokaza
+\end{itemize}
+
+Od dokaza nultog znanja zahtijevaju se tri
+temeljna svojstva:
+\begin{itemize}
+    \item potpunost (engl. \textit{completeness}),
+    prema kojoj se istinita tvrdnja prihvaća
+    ako sudionici ispravno slijede protokol
+    \item pouzdanost (engl. \textit{soundness}),
+    prema kojoj je vjerojatnost prihvaćanja
+    neistinite tvrdnje zanemariva ili se može
+    učiniti dovoljno malom
+    \item svojstvo nultog znanja (engl.
+    \textit{zero-knowledge}), prema kojem se
+    provjeravatelju ne otkrivaju dodatne
+    informacije osim onih koje proizlaze iz
+    istinitosti tvrdnje
+\end{itemize}
+
+\subsection{Primjena na elektroničke izbore}
+
+U matematičkom modelu iz prethodnog poglavlja
+potrebno je dokazati da za šifrirani glasački
+listić vrijedi
+\[
+    v_{ij}\in\{0,1\},
+    \qquad
+    \sum_{j=1}^{k}v_{ij}=1,
+\]
+bez otkrivanja pojedinačnih vrijednosti $v_{ij}$.
+
+Time se omogućuje provjera da je birač glasao
+za točno jednog kandidata, ali se ne otkriva
+za kojeg je kandidata glasao.
+
+Dokazi nultog znanja mogu se primijeniti i
+pri provjeri ispravnosti dešifriranja te
+postupaka miješanja šifriranih glasova.
+
+\subsection{Provjera valjanosti glasova u sustavu IVXV}
+
+Kraavi i Willemson u radu iz 2025. godine
+razmatraju uvođenje dokaza
+nultog znanja za provjeru valjanosti glasačkih
+listića u estonskom sustavu IVXV.
+
+Prema navedenom radu, na izborima za Europski
+parlament 2024. godine neispravno kodirani
+glasački listić prvi je put dospio do faze
+dešifriranja. Time je dodatno istaknuta potreba
+za provjerom valjanosti sadržaja glasa prije
+njegova dešifriranja.
+
+Autori predlažu rješenje koje se temelji na
+kriptografskom protokolu Bulletproofs, koji
+omogućuje učinkovito dokazivanje pripadnosti
+tajne vrijednosti određenom intervalu.
+
+Ako su identifikatori kandidata predstavljeni
+uzastopnim cijelim brojevima iz intervala
+$[a,b]$, cilj je dokazati da šifrirani
+identifikator $m$ zadovoljava uvjet
+\[
+    a\leq m\leq b,
+\]
+bez otkrivanja vrijednosti $m$.
+
+Dodatni izazov proizlazi iz činjenice da IVXV
+koristi ElGamalov kriptosustav s prostim
+modulom duljine 3072 bita, dok se učinkovita
+implementacija protokola Bulletproofs temelji
+na grupama eliptičkih krivulja. Zbog toga je potrebno povezati kriptografske
+dokaze izvedene u različitim grupama i
+dokazati da se odnose na istu tajnu vrijednost.
+
+Rezultati istraživanja pokazuju da je predloženo
+rješenje računski izvedivo i pri velikom
+opterećenju sustava. Pritom je riječ o
+predloženoj i eksperimentalno ispitanjoj
+nadogradnji sustava, a ne o potvrdi njezine
+primjene na stvarnim izborima. Navedeni primjer pokazuje da se elektronički
+izborni sustavi nastavljaju razvijati i nakon
+višegodišnje praktične primjene te da novi
+sigurnosni zahtjevi potiču razvoj dodatnih
+matematičkih i kriptografskih metoda.
+
 % 5. PROGRAMSKA IMPLEMENTACIJA
 % ========================================
 
 \chapter{Programska implementacija}
 
-\section{Model elektroničkih izbora}
+Za potrebe ovog rada izrađena je programska implementacija
+homomorfnog prebrojavanja glasova u programskom jeziku Python.
+Cilj implementacije jest demonstrirati primjenu aditivnog
+homomorfnog svojstva eksponencijalnog ElGamalova kriptosustava
+te ispitati utjecaj nevaljanih glasačkih listića na izborni
+rezultat.
 
-% Pretpostavke i ograničenja modela.
-% Prikaz glasa vektorom nula i jedinica.
+Programski kod dostupan je u GitHub repozitoriju:
+\url{https://github.com/teakranjec/elektronicki-izbori}.
 
-\section{Implementacija algoritma}
+\section{Opis implementacije}
 
-% Generiranje ključeva.
-% Šifriranje glasačkih listića.
-% Homomorfno prebrojavanje.
-% Dešifriranje ukupnog rezultata.
+Implementacija se temelji na matematičkom modelu elektroničkih
+izbora opisanom u trećem poglavlju. Promatraju se izbori s pet
+birača i tri kandidata, pri čemu svaki birač može glasati za
+točno jednog kandidata.
 
-\section{Numerički eksperimenti}
+Za potrebe simulacije odabrani su parametri
+\[
+    p=467,\qquad q=233,\qquad g=4.
+\]
+Brojevi $p$ i $q$ prosti su i zadovoljavaju jednakost
+$p=2q+1$, pa multiplikativna grupa $\mathbb{Z}_p^*$
+reda $p-1=466$ sadrži cikličku podgrupu reda $q=233$.
 
-% Eksperiment 1: ispravnost prebrojavanja.
-% Eksperiment 2: vrijeme izvršavanja.
-% Eksperiment 3: nevaljani glasački listić.
+Prema malom Fermatovu teoremu vrijedi
+\[
+    4^{233}=2^{466}\equiv1\pmod{467}.
+\]
+Stoga red elementa $g=4$ dijeli prost broj $233$.
+Budući da $g\neq1$, slijedi da je
+$\operatorname{ord}(g)=233$, odnosno da je $g$
+generator promatrane podgrupe.
 
-% ========================================
+Privatni ključ $x$ odabire se slučajno iz skupa
+$\{1,\ldots,q-1\}$, nakon čega se računa javna
+komponenta ključa $h=g^x\bmod p$.
+
+Odabrani parametri omogućuju simulaciju izbora s
+najviše 232 birača uz pretpostavku valjanosti svih
+glasačkih listića. Njihova je veličina dovoljna
+za demonstraciju matematičkih svojstava kriptosustava,
+ali ne pruža odgovarajuću razinu kriptografske
+sigurnosti za stvarnu primjenu.
+
+
+Za generiranje slučajnih vrijednosti koristi se Pythonov
+modul \texttt{secrets}, namijenjen generiranju kriptografski
+prikladnih slučajnih brojeva. Odabrani parametri namjerno
+su mali radi jednostavnosti demonstracije te ne pružaju
+odgovarajuću razinu sigurnosti za stvarnu primjenu.
+
+Program se sastoji od sljedećih funkcija:
+\begin{itemize}
+    \item \texttt{sifriraj} (šifriranje pojedinačne
+    komponente glasačkog listića primjenom eksponencijalnog
+    ElGamalova kriptosustava)
+    \item \texttt{pomnozi} (množenje dvaju šifrata
+    po komponentama)
+    \item \texttt{desifriraj} (dešifriranje šifrata
+    i određivanje otvorenog teksta računanjem diskretnog
+    logaritma na ograničenom skupu)
+    \item \texttt{prebroji} (homomorfno prebrojavanje
+    glasova za svakog kandidata)
+    \item \texttt{simuliraj} (provođenje simulacije,
+    usporedba rezultata i provjera valjanosti glasačkih
+    listića)
+\end{itemize}
+
+Posebno je važna funkcija \texttt{prebroji}, u kojoj se
+izravno primjenjuje aditivno homomorfno svojstvo dokazano
+u Teoremu \ref{thm:homomorfnost}.
+
+\begin{lstlisting}[language=Python]
+def prebroji(sifrati):
+    n = len(sifrati)
+    if not 0 < n < q:
+        raise ValueError('Broj biraca mora biti manji od q.')
+    rezultat = []
+    for stupac in zip(*sifrati):
+        produkt = (1, 1)
+        for c in stupac:
+            produkt = pomnozi(produkt, c)
+        rezultat.append(desifriraj(produkt, n))
+    return rezultat
+\end{lstlisting}
+
+Za svakog se kandidata računa produkt pripadnih šifrata,
+pri čemu je $(1,1)$ neutralni element množenja po
+komponentama. Dešifriranjem dobivenog produkta određuje
+se ukupan broj glasova za promatranog kandidata, bez
+dešifriranja pojedinačnih glasačkih listića.
+
+\section{Simulacija regularnih izbora}
+
+U prvoj simulaciji svi birači predaju valjane glasačke
+listiće. Matrica otvorenih tekstova zadana je izrazom
+\[
+    V_1=
+    \begin{pmatrix}
+        1 & 0 & 0\\
+        0 & 1 & 0\\
+        1 & 0 & 0\\
+        0 & 0 & 1\\
+        1 & 0 & 0
+    \end{pmatrix}.
+\]
+
+Svaki redak matrice predstavlja glasački listić jednog
+birača, a svaki stupac odgovara jednom kandidatu.
+Šifriranjem svih elemenata matrice dobiva se matrica
+šifrata.
+
+Pri jednom pokretanju programa za prvog je birača
+dobiven šifrirani glasački listić
+\[
+    ((51,25),(360,127),(336,343)).
+\]
+
+Iako su druga i treća komponenta otvorenog teksta jednake
+nuli, njihovi se šifrati razlikuju zbog neovisnog odabira
+slučajnih eksponenata. Pri ponovnom pokretanju programa
+mogu se dobiti drugačiji šifrati, dok izborni rezultat
+ostaje nepromijenjen.
+
+Usporedbom običnog i homomorfnog prebrojavanja dobiveni
+su rezultati prikazani u Tablici \ref{tab:regularni}.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lcc}
+        \toprule
+        Kandidat & Obično prebrojavanje &
+        Homomorfno prebrojavanje\\
+        \midrule
+        A & 3 & 3\\
+        B & 1 & 1\\
+        C & 1 & 1\\
+        \midrule
+        Ukupno & 5 & 5\\
+        \bottomrule
+    \end{tabular}
+    \caption{Rezultati simulacije regularnih izbora}
+    \label{tab:regularni}
+\end{table}
+
+Dobiveni rezultati međusobno se podudaraju, čime je
+na konkretnom primjeru potvrđena ispravnost implementacije
+homomorfnog prebrojavanja. Ukupan broj glasova jednak je
+broju birača, a svi glasački listići zadovoljavaju uvjete
+valjanosti.
+
+\section{Simulacija izbora s nevaljanim glasačkim listićima}
+
+U drugoj simulaciji namjerno se narušava valjanost dvaju
+glasačkih listića. Prvi birač glasa za dva kandidata,
+dok drugi birač ne glasa ni za jednog kandidata.
+Preostali glasački listići ostaju nepromijenjeni.
+
+Matrica otvorenih tekstova sada je zadana izrazom
+\[
+    V_2=
+    \begin{pmatrix}
+        1 & 1 & 0\\
+        0 & 0 & 0\\
+        1 & 0 & 0\\
+        0 & 0 & 1\\
+        1 & 0 & 0
+    \end{pmatrix}.
+\]
+
+Prva dva retka matrice ne zadovoljavaju uvjet
+\[
+    \sum_{j=1}^{3}v_{ij}=1,
+\]
+pa pripadni glasački listići nisu valjani.
+
+Unatoč tome, primjenom homomorfnog prebrojavanja ponovno
+se dobiva izborni rezultat
+\[
+    \mathbf{S}=(3,1,1).
+\]
+
+Posebno je zanimljivo da je ukupan broj glasova i dalje
+jednak broju birača. Na temelju samog izbornog rezultata
+stoga nije moguće utvrditi da su predani nevaljani
+glasački listići.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lcc}
+        \toprule
+        Svojstvo & Prva simulacija & Druga simulacija\\
+        \midrule
+        Broj birača & 5 & 5\\
+        Ukupan broj glasova & 5 & 5\\
+        Izborni rezultat & $(3,1,1)$ & $(3,1,1)$\\
+        Ispravnost prebrojavanja & da & da\\
+        Valjanost svih listića & da & ne\\
+        \bottomrule
+    \end{tabular}
+    \caption{Usporedba rezultata dviju simulacija}
+    \label{tab:usporedba_simulacija}
+\end{table}
+
+U programskoj implementaciji valjanost glasačkih listića
+provjerava se izravnim pristupom otvorenim tekstovima.
+Takav je pristup prikladan za potrebe simulacije, ali
+nije prikladan za stvarni izborni sustav jer bi se njime
+mogla narušiti tajnost pojedinačnih glasova.
+
+U stvarnim izbornim sustavima potrebno je omogućiti
+provjeru valjanosti glasačkih listića bez otkrivanja
+njihova sadržaja, što predstavlja jednu od primjena
+dokaza nultog znanja opisanih u prethodnom poglavlju.
+
+Provedenim simulacijama pokazano je da matematički
+ispravno prebrojavanje glasova ne jamči valjanost
+cjelokupnog izbornog postupka. Homomorfno svojstvo
+kriptosustava osigurava ispravno izvođenje matematičkih
+operacija nad šifratima, ali samo po sebi ne osigurava
+valjanost podataka nad kojima se te operacije provode.
+
+Izrađena implementacija predstavlja pojednostavljeni
+model elektroničkih izbora. Njome nisu obuhvaćeni
+autentifikacija birača, dokazi nultog znanja ni
+distribuirano dešifriranje te nije namijenjena primjeni
+na stvarnim izborima.
 % 6. SOCIJALNI ASPEKTI
 % ========================================
 
 \chapter{Socijalni aspekti elektroničkih izbora}
 
-\section{Povjerenje i transparentnost}
+\section{Uvođenje elektroničkih izbora}
+Kako bi elektronički izbori zaživjeli, bitno je da građani imaju povjerenje i u tehnologiju, ali i u institucije. Što se tiče stanja u Republici Hrvatskoj, prema istraživanju koje je provela Udruga Zrin \cite{hrt}, čak 70\% građana želi da se uvede elektroničko glasanje. Ono što je također veoma bitno jest usklađivanje Zakona. Naime, uvođenje elektroničkih izbora ne predstavlja samo promjenu načina predaje i prebrojavanja glasova, već zahtijeva prilagodbu cjelokupnog izbornog procesa pa pritom osim razvoja odgovarajuće tehničke infrastrukture, potrebno je prilagoditi zakonodavni okvir, osigurati neovisan nadzor izbornog postupka te educirati birače o načinu korištenja sustava.
+
+Posebno važnu ulogu ima povjerenje građana u institucije koje organiziraju izbore, ali i u tehnologiju koja se pritom koristi. Čak i kada izborni sustav zadovoljava odgovarajuće kriptografske sigurnosne zahtjeve, njegovo prihvaćanje među građanima neće odmah biti zajamčeno. Za razliku od tradicionalnog glasanja, kod kojeg je postupak prebrojavanja fizičkih glasačkih listića relativno jednostavno razumjeti, provjera elektroničkih izbora zahtijeva određenu razinu matematičkog i informatičkog znanja.
+
+Pritom je važno razlikovati spremnost građana na prihvaćanje elektroničkog glasanja od stvarne spremnosti države na njegovu provedbu. Pozitivan stav javnosti predstavlja važan društveni preduvjet, ali nije dovoljan pokazatelj tehničke sigurnosti, organizacijske spremnosti ili pouzdanosti budućeg izbornog sustava.
+
+Uvođenje elektroničkih izbora stoga zahtijeva interdisciplinaran pristup koji uključuje stručnjake iz područja matematike, računarstva, prava i društvenih znanosti. Uspješnost takvog sustava ne ovisi isključivo o kvaliteti primijenjenih kriptografskih metoda, već i o njegovoj dostupnosti, transparentnosti te povjerenju građana u izborni proces.
 
 % Povjerenje u tehnologiju i institucije.
 % Razumljivost postupka običnim građanima.
@@ -373,26 +1567,34 @@ i njegovu primjenu pri prebrojavanju glasova.
 
 \section{Prisila birača i kupovanje glasova}
 
-% Problem nekontroliranog okruženja.
-% Ograničenja kriptografskih rješenja.
+Jedan od temeljnih problema internetskog glasanja jest nemogućnost potpune kontrole okruženja u kojem birač glasa. Na tradicionalnim biračkim mjestima tajnost i samostalnost glasanja osiguravaju se odgovarajućim prostornim i organizacijskim uvjetima. Međutim, prilikom glasanja iz vlastitog doma nije moguće pouzdano utvrditi je li birač svoju odluku donio samostalno ili pod utjecajem druge osobe.
+
+Osim izravne prisile, javlja se i problem kupovanja glasova. Ako birač može drugoj osobi dokazati za koga je glasao, otvara se mogućnost trgovanja glasovima. Zbog toga je pri oblikovanju elektroničkih izbornih sustava poželjno zadovoljiti svojstvo nemogućnosti dokazivanja sadržaja vlastitog glasa trećoj strani (engl. \textit{receipt-freeness}). Navedeno svojstvo potrebno je razlikovati od tajnosti glasa jer tajnost sama po sebi ne sprječava birača da dobrovoljno otkrije ili dokaže sadržaj svojeg glasa.
+
+Jedan od načina ublažavanja problema prisile primjenjuje se u prethodno opisanom estonskom sustavu IVXV, u kojem je biraču omogućeno ponovno glasanje. Na taj način birač koji je glasao pod prisilom može naknadno promijeniti svoj glas. Međutim, ni takvim pristupom nije moguće u potpunosti ukloniti problem prisile, osobito ako druga osoba nadzire birača do završetka izbornog postupka.
+
+Iz navedenog je vidljivo da se određeni sigurnosni zahtjevi ne mogu zadovoljiti isključivo primjenom kriptografskih metoda. Čak i kada je sadržaj glasačkog listića kriptografski zaštićen, nije nužno osigurana sloboda birača pri donošenju odluke.
 
 \section{Digitalna nejednakost i dostupnost}
 
-% Pristup internetu i tehnologiji.
-% Digitalna pismenost.
-% Dostupnost alternativnih načina glasovanja.
-
+Prilikom uvođenja elektroničkog glasanja potrebno je uzeti u obzir i različite razine digitalne pismenosti građana. Nedostatak odgovarajuće opreme, pristupa internetu ili iskustva u korištenju digitalnih tehnologija ne smije predstavljati prepreku ostvarivanju biračkog prava. Jedno od mogućih rješenja jest postupno uvođenje elektroničkog glasanja kao dodatne mogućnosti, uz zadržavanje tradicionalnog načina glasanja.
 % ========================================
 % 7. ZAKLJUČAK
 % ========================================
 
 \chapter{Zaključak}
 
-% Odgovor na istraživačko pitanje.
-% Mogućnosti i ograničenja tehničkih rješenja.
-% Međuovisnost tehničkih i socijalnih aspekata.
+Elektronički izbori predstavljaju složen problem u kojem se isprepliću matematički, računalni, pravni i društveni aspekti. Njihovim se uvođenjem nastoji pojednostaviti izborni postupak, povećati dostupnost izbora i omogućiti učinkovitije prebrojavanje glasova, pri čemu je potrebno očuvati temeljna demokratska načela.
 
-% ========================================
+U radu je pokazano kako se primjenom kriptografskih metoda mogu zadovoljiti pojedini sigurnosni zahtjevi elektroničkih izbora. Posebno je razmotreno aditivno homomorfno svojstvo eksponencijalnog ElGamalova kriptosustava, koje omogućuje prebrojavanje glasova bez dešifriranja pojedinačnih glasačkih listića. Provedenom programskom simulacijom demonstrirano je navedeno svojstvo, ali i jedno od njegovih ograničenja. Naime, pokazano je da se matematički ispravnim postupkom prebrojavanja može dobiti očekivani izborni rezultat čak i kada su predani nevaljani glasački listići. Time je istaknuta potreba za primjenom dodatnih kriptografskih mehanizama, poput dokaza nultog znanja.
+
+Analizom postojećih izbornih sustava pokazano je da ne postoji jedinstven pristup provedbi elektroničkih izbora. Različiti sustavi primjenjuju različite kriptografske metode i organizacijska rješenja, ovisno o zahtjevima i okolnostima u kojima se izbori provode. Postojanje sustava koji se uspješno primjenjuju u praksi pokazuje da je elektroničke izbore moguće provesti, ali ne znači da je svako takvo rješenje jednako prikladno za sve države i sve vrste izbora.
+
+S druge strane, problemi poput prisile birača, kupovanja glasova, digitalne nejednakosti i nepovjerenja u institucije ne mogu se u potpunosti riješiti primjenom kriptografskih algoritama. Posebno je zanimljiv odnos matematičke provjerljivosti i povjerenja građana. Iako se ispravnost pojedinih faza izbornog postupka može matematički dokazati, ostaje pitanje u kojoj će mjeri građani vjerovati sustavu čije funkcioniranje ne mogu u potpunosti razumjeti.
+
+Na pitanje jesu li elektronički izbori tehnički ili socijalni problem stoga nije moguće dati jednoznačan odgovor. Tehnički i socijalni aspekti međusobno su povezani te se ne mogu promatrati neovisno jedan o drugome. Tehnička sigurnost nužan je preduvjet za uvođenje elektroničkih izbora, ali sama po sebi nije dovoljna za njihovo prihvaćanje i uspješnu primjenu.
+
+U konačnici, cilj razvoja elektroničkih izbornih sustava ne bi trebao biti isključivo zamjena tradicionalnog načina glasanja suvremenom tehnologijom, već očuvanje demokratskih načela uz iskorištavanje mogućnosti koje ta tehnologija pruža. Pritom ostaje otvoreno pitanje kako matematičku provjerljivost izbornih postupaka približiti građanima i pretvoriti je u stvarno povjerenje u izborni proces.
 % LITERATURA
 % ========================================
 
@@ -452,7 +1654,46 @@ of Ministers to member States on standards for e-voting},
 Symmetry, 14(5), 858, 2022.
 \url{https://doi.org/10.3390/sym14050858}
 
+\bibitem{sirola}
+B. Širola,
+\textit{Algebarske strukture},
+nastavni materijali, Prirodoslovno-matematički fakultet,
+Sveučilište u Zagrebu.
 
+\bibitem{dujella}
+A. Dujella,
+\textit{Kriptografija},
+nastavni materijali, Prirodoslovno-matematički fakultet,
+Sveučilište u Zagrebu.
+Dostupno na:
+\url{https://web.math.pmf.unizg.hr/~duje/kript/kriptografija.html}.
+
+\bibitem{hoffstein}
+J. Hoffstein, J. Pipher, J. H. Silverman,
+\textit{An Introduction to Mathematical Cryptography},
+2. izdanje, Springer, 2014.
+
+\bibitem{elgamal}
+T. ElGamal,
+\textit{A Public Key Cryptosystem and a Signature Scheme
+Based on Discrete Logarithms},
+IEEE Transactions on Information Theory,
+31(4), str. 469--472, 1985.
+\url{https://doi.org/10.1109/TIT.1985.1057074}.
+
+\bibitem{electionguard}
+J. Benaloh i sur.,
+\textit{ElectionGuard: a Cryptographic Toolkit to Enable
+Verifiable Elections},
+33rd USENIX Security Symposium, 2024.
+\url{https://www.usenix.org/system/files/usenixsecurity24-benaloh.pdf}.
+
+\bibitem{hrt}
+Hrvatska radiotelevizija,
+\textit{Istraživanje: 70 posto građana želi da se na izborima
+uvede elektroničko glasovanje}.
+Dostupno na:
+\url{https://vijesti.hrt.hr/hrvatska/istrazivanje-70-posto-gradana-zeli-da-se-na-izborima-uvede-elektronicko-glasovanje-10451386}.
 \end{thebibliography}
 
 % ========================================
@@ -462,7 +1703,8 @@ Symmetry, 14(5), 858, 2022.
 \chapter*{Korištenje umjetne inteligencije}
 \addcontentsline{toc}{chapter}{Korištenje umjetne inteligencije}
 
-% Na kraju rada navesti stvarne načine korištenja
-% umjetne inteligencije tijekom izrade seminara.
+Prilikom izrade seminarskog rada korišten je alat ChatGPT (OpenAI, modeli GPT-6 i GPT-6.2) kao pomoć pri razumijevanju matematičkih dokaza i kriptografskih metoda, oblikovanju i provjeri programskog koda te pisanju komentara i interpretaciji rezultata simulacija. Umjetna inteligencija korištena je i kao pomoć pri strukturiranju rada, jezičnom i stilskom oblikovanju teksta, pretraživanju literature te izradi i tehničkom uređivanju dokumenta u LaTeXu i pripadajuće web-stranice.
 
 \end{document}
+
+
