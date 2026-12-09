@@ -38,9 +38,6 @@ jobs:
             --to=html5 \
             --standalone \
             --mathjax \
-            --toc \
-            --toc-depth=2 \
-            --number-sections \
             --css=style.css \
             --include-in-header=scripts.html \
             --metadata lang=hr \
