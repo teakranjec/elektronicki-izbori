@@ -62,14 +62,19 @@ document.addEventListener("DOMContentLoaded", () => {
         .forEach(el => el.remove());
 
     function showChapter(index) {
-        panels.forEach((panel, i) => {
-            panel.hidden = i !== index;
-            buttons[i].classList.toggle("active", i === index);
-            buttons[i].setAttribute(
-                "aria-pressed", i === index
-            );
-        });
+    panels.forEach((panel, i) => {
+        panel.hidden = i !== index;
+        buttons[i].classList.toggle("active", i === index);
+        buttons[i].setAttribute(
+            "aria-pressed", i === index
+        );
+    });
+
+    if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise([panels[index]])
+            .catch(err => console.log(err));
     }
+}
 
     function openLinkedChapter() {
         if (!location.hash) return;
