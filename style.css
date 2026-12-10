@@ -22,9 +22,39 @@ body {
 }
 
 /* Uklanjanje naslovnog bloka */
-
 header#title-block-header {
-    display: none !important;
+    display: block !important;
+    text-align: center;
+    margin: 15px auto 25px;
+    max-width: 1000px;
+}
+
+header#title-block-header h1.title {
+    font-size: 32px;
+    line-height: 1.3;
+    color: var(--primary);
+    margin-bottom: 12px;
+}
+
+header#title-block-header p.author {
+    font-size: 19px;
+    color: #64748b;
+    text-align: center !important;
+    margin: 5px 0;
+}
+
+header#title-block-header::after {
+    content: "Računarski seminar · PMF Zagreb · 2026.";
+    display: block;
+    font-size: 15px;
+    color: #64748b;
+    margin-top: 5px;
+}
+
+@media (max-width: 600px) {
+    header#title-block-header h1.title {
+        font-size: 25px;
+    }
 }
 
 /* Navigacijske kartice */
