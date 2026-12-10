@@ -220,13 +220,13 @@ okolnostima u kojima se izbori provode.
 \section{Tajnost i provjerljivost glasova}
 
 Jedan od središnjih problema elektroničkog glasanja jest 
-istodobno ostvarivanje tajnosti i provjerljivosti glasova. 
-S jedne strane, potrebno je zaštititi sadržaj pojedinačnog 
-glasa, dok je s druge strane potrebno omogućiti provjeru 
+u isto vrijeme ostvariti tajnost i provjerljivost glasova. 
+Dok je s jedne strane potrebno je zaštititi sadržaj pojedinačnog 
+glasa, s druge je strane potrebno omogućiti provjeru 
 ispravnosti njegova uključivanja u konačan izborni rezultat.
 
 U tu se svrhu koriste različite kriptografske metode, među 
-kojima su homomorfno šifriranje, mreže za miješanje 
+kojima su homomorfno šifriranje, mješovite mreže
 (engl. \textit{mixnets}) i dokazi nultog znanja 
 (engl. \textit{zero-knowledge proofs}).
 
@@ -238,12 +238,6 @@ i njegovu primjenu pri prebrojavanju glasova.
 % ========================================
 
 \chapter{Matematička podloga}
-
-Jedan od temeljnih problema pri oblikovanju sustava za elektroničko
-glasanje jest osiguravanje tajnosti pojedinačnih glasova uz istodobnu
-mogućnost ispravnog i provjerljivog prebrojavanja glasova. U tu se
-svrhu mogu primijeniti kriptosustavi koji omogućuju izvođenje određenih
-operacija nad šifriranim podacima bez njihova prethodnog dešifriranja.
 
 U ovom se poglavlju uvode osnovni pojmovi iz teorije grupa i
 kriptografije potrebni za razumijevanje ElGamalova kriptosustava.
@@ -1093,19 +1087,19 @@ a šifrirani se glasački listići dodatno
 anonimiziraju kako bi se spriječilo njihovo
 povezivanje s identitetima birača.
 
-\subsection{Mreže za miješanje}
+\subsection{Mješovite mreže}
 
 Za razliku od sustava Helios, u sustavu IVXV
 ne primjenjuje se homomorfno prebrojavanje glasova.
-Umjesto toga koriste se mreže za miješanje
+Umjesto toga koriste se mješovite mreže
 (engl. \textit{mix-nets}).
 
-Osnovna je ideja mreže za miješanje promijeniti
+Osnovna je ideja mješovitih mreža promijeniti
 redoslijed šifriranih glasačkih listića i ponovno
-ih randomizirati bez promjene sadržaja pripadnih
+ih nasumično izmijeniti bez promjene sadržaja pripadnih
 otvorenih tekstova.
 
-Takav je postupak moguć zahvaljujući svojstvima
+Takav postupak je moguć zahvaljujući svojstvima
 ElGamalova kriptosustava. Ako je
 \[
     c=(g^r,Mh^r)
