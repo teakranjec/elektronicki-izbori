@@ -281,3 +281,21 @@ figcaption {
         padding: 12px;
     }
 }
+/* ispravak prikaza matematike unutar teksta */
+
+mjx-container:not([display="true"]) {
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    line-height: normal !important;
+}
+
+.math.inline {
+    display: inline !important;
+    overflow: visible !important;
+}
+
+p {
+    overflow: visible !important;
+    line-height: 1.75;
+}
