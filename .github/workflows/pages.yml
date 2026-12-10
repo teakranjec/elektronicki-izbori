@@ -27,21 +27,23 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y pandoc
 
+      - name: Prepare LaTeX for website
+        run: python3 prepare_web.py
+
       - name: Generate website
         run: |
           mkdir -p _site
 
           echo '<script src="script.js" defer></script>' > scripts.html
 
-          pandoc main.tex \
+          pandoc web.tex \
             --from=latex \
             --to=html5 \
             --standalone \
             --mathjax=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js \
-            --css=style.css \
+            --css="style.css?v=${{ github.sha }}" \
             --include-in-header=scripts.html \
             --metadata lang=hr \
-            --metadata toc-title="Sadržaj" \
             --metadata title="Elektronički izbori – tehnički ili socijalni problem?" \
             --metadata author="Tea Kranjec" \
             -o _site/index.html
